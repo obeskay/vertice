@@ -1,0 +1,13 @@
+# VÉRTICE
+
+> A Super Hexagon-style arcade that runs in the browser: walls close in on the center and you steer your ship through the gaps for as long as you can. The whole screen is drawn in glyphs, and the soundtrack drives the run. Free, no install, no signup; desktop and touch.
+
+## How it plays
+- Tap play (or press Space or Enter) and survive. Steer with the arrow keys, or the two halves of the screen on touch. Your time is your score; your best is kept in the browser.
+- One song in six stages. The world spins, reverses on a downbeat and leans further into perspective at every stage change.
+- Works offline once loaded (installable PWA).
+
+## Links
+- [Play it](https://obeskay.github.io/vertice/)
+- [Source code, MIT](https://github.com/obeskay/vertice)
+- [Author: Obed Vargas](https://obeskay.com)
