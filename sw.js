@@ -8,7 +8,7 @@ const CORE = [
   'vendor/three.module.js', 'vendor/rive/rive.js', 'vendor/rive/rive.wasm', 'assets/hint.riv',
   'src/main.js', 'src/palette.js', 'src/ui/HUDManager.js', 'src/ui/hint.js',
   'src/engine/AudioEngine.js', 'src/engine/ParticleSystem.js', 'src/engine/Renderer.js',
-  'src/game/LevelSystem.js', 'src/game/Player.js', 'src/game/ScoreSystem.js', 'src/game/WallManager.js'
+  'src/game/LevelSystem.js', 'src/game/Player.js', 'src/game/thumb.js', 'src/game/ScoreSystem.js', 'src/game/WallManager.js'
 ];
 
 self.addEventListener('install', (e) => {

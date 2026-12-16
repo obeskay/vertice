@@ -1,3 +1,4 @@
+import { thumbSide, thumbGain } from './game/thumb.js';
 import { Renderer } from './engine/Renderer.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { ParticleSystem } from './engine/ParticleSystem.js';
@@ -29,6 +30,7 @@ const SPIN_IN = 0.8;  // s: a run's spin glides up from wherever the world was t
 // toggle; the two talk only to each other (see README, Embed).
 const EMBED = new URLSearchParams(location.search).has('embed') && window.parent !== window;
 // Only a web origin: a sandboxed or file: parent reads "null", which postMessage rejects
+const THUMB = EMBED && new URLSearchParams(location.search).has('thumb');
 const parentOrigin = location.ancestorOrigins?.[0] ?? (document.referrer && new URL(document.referrer).origin);
 const HOST = EMBED && /^https?:\/\//.test(parentOrigin) ? parentOrigin : null;
 const post = (msg) => window.parent.postMessage({ source: 'vertice', ...msg }, HOST);
@@ -57,6 +59,7 @@ class Game {
     this.renderer.setSides(this.level.sides);
     this.setScene(0, false);
 
+    this.touches = new Map();
     this.held = new Map(); // key code or pointer id -> steer direction, newest last
     this.accumulator = 0;
     this.hitStop = 0;
@@ -95,9 +98,23 @@ class Game {
     window.addEventListener('pointerdown', (e) => {
       if (e.button > 0 || e.target.closest('button')) return; // right click would leave a stuck steer
       this.primary();
-      this.press(e.pointerId, e.clientX < window.innerWidth / 2 ? 1 : -1);
+      if (THUMB && e.pointerType === 'touch') {
+        this.touches.set(e.pointerId,0);
+        e.target.setPointerCapture?.(e.pointerId);
+      }
+      this.press(e.pointerId, thumbSide(e.clientX,innerWidth));
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.touches.has(e.pointerId)) return;
+      const last = this.held.get(e.pointerId);
+      const side = thumbSide(e.clientX,innerWidth,last);
+      if (side !== last) {
+        this.touches.set(e.pointerId,0);
+        this.press(e.pointerId,side);
+      }
     });
     const release = (e) => {
+      this.touches.delete(e.pointerId);
       this.held.delete(e.pointerId);
       unlock();
     };
@@ -112,11 +129,13 @@ class Game {
     }, { passive: false });
 
     window.addEventListener('blur', () => {
+      this.touches.clear();
       this.held.clear();
       if (this.state === 'playing') this.pause();
     });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) return;
+      this.touches.clear();
       this.held.clear(); // a release lost while hidden must not steer after resume
       if (this.state === 'playing') this.pause();
     });
@@ -193,6 +212,8 @@ class Game {
   }
 
   pause() {
+    this.touches.clear();
+    this.held.clear();
     this.state = 'paused';
     this.audio.suspend();
     this.show('paused');
@@ -229,7 +250,16 @@ class Game {
       this.audio.playChime();
     }
 
-    this.player.update(dt, this.steer);
+    let gain = 1;
+    if (this.touches.size) {
+      const newest = Array.from(this.held.keys()).at(-1);
+      if (this.touches.has(newest)) {
+        const elapsed = this.touches.get(newest);
+        gain = thumbGain(elapsed);
+        this.touches.set(newest,elapsed+dt);
+      }
+    }
+    this.player.update(dt, this.steer * gain);
     const result = this.walls.update(dt, speed, sides, this.player.getHitbox());
 
     if (result.nearMiss) {
